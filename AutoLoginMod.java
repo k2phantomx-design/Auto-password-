@@ -4,9 +4,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ConnectScreen;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.network.ServerAddress;
 import net.minecraft.client.network.ServerInfo;
 
@@ -14,9 +14,9 @@ public class AutoLoginMod implements ClientModInitializer {
 
     private static final String SERVER = "Play.lalamc.fun";
     private static final String PASSWORD = "WinnerDox7@pro";
-    private static final int LOGIN_DELAY = 40;      // 2 seconds after joining
-    private static final int RECONNECT_DELAY = 100; // 5 seconds after a kick
-    private static final int JOIN_TIMEOUT = 120;    // 6 seconds to join, else retry
+    private static final int LOGIN_DELAY = 40;
+    private static final int RECONNECT_DELAY = 100;
+    private static final int JOIN_TIMEOUT = 120;
 
     private boolean started = false;
     private int loginTicks = -1;
@@ -35,14 +35,12 @@ public class AutoLoginMod implements ClientModInitializer {
     }
 
     private void tick(MinecraftClient client) {
-        // Send /login after joining
         if (loginTicks >= 0 && client.player != null && client.getNetworkHandler() != null) {
             if (--loginTicks < 0) {
                 client.getNetworkHandler().sendChatCommand("login " + PASSWORD);
             }
         }
 
-        // 6-second watchdog: if not joined, leave the connecting screen and retry
         if (attemptTicks >= 0) {
             if (client.world != null) {
                 attemptTicks = -1;
@@ -59,14 +57,12 @@ public class AutoLoginMod implements ClientModInitializer {
             return;
         }
 
-        // First connect on game launch
         if (!started && client.currentScreen instanceof TitleScreen) {
             started = true;
             connect(client);
             return;
         }
 
-        // Reconnect after kick / failed connection
         if (started && client.world == null && client.currentScreen instanceof DisconnectedScreen) {
             if (reconnectTicks < 0) reconnectTicks = RECONNECT_DELAY;
             if (--reconnectTicks < 0) {
